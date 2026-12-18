@@ -8,7 +8,7 @@ unit ofd_package;
 interface
 
 uses
-  Classes, SysUtils, Math, Zipper, ofd_errors;
+  Classes, SysUtils, Math, SyncObjs, Zipper, ofd_errors;
 
 const
   cMaxZipEntries = 20000;
@@ -30,15 +30,25 @@ type
       Unicode-fold semantics and first-match order. }
     FNameIndex: TStringList;
     FNameIndexValid: Boolean;
+    { Serializes lazy extraction within one package: the main thread and the
+      render worker may open the same package concurrently, and two
+      TUnZipper runs writing the same output file corrupt it. }
+    FExtractLock: TCriticalSection;
     procedure ReadCentralDirectory;
     function FindEntryIndex(const AName: String): Integer;
     procedure EnsureNameIndex;
     function IsAsciiName(const AName: String): Boolean;
     procedure CheckPathSecurity(const APath: String);
     procedure DeleteDir(const ADir: String);
+    procedure DeleteDirUnlocked(const ADir: String);
+    function EntryDiskPath(const AEntryName: String): String;
     function GetExtractRootDir: String;
     procedure CleanupStaleExtractDirs(const ARoot: String);
     function ParseExtractOwner(const ADirName: String): Integer;
+    { Requires FExtractLock. Extracts one entry if needed and returns the path
+      paszlib wrote it to, using the archive's own spelling. Empty when the
+      package is closed. }
+    function ExtractEntryLocked(const AInternalPath: String): String;
   public
     constructor Create;
     destructor Destroy; override;
@@ -88,12 +98,64 @@ implementation
 uses
   BaseUnix;
 {$ENDIF}
+{$IFDEF WINDOWS}
+uses
+  Windows;
+{$ENDIF}
 
 { Process-wide sequence number making extract dir names unique even when two
   packages open within the same GetTickCount tick (GetTickCount resolution is
   ~1ms on some platforms, so PID+tick alone can collide). }
 var
   ExtractDirSeq: Integer = 0;
+
+{ Protects directory enumeration/deletion shared by cleanup and Close.
+  FPC's FindFirst/FindNext on darwin share one readdir buffer, so two
+  concurrent scans (or a scan nested inside another one) truncate each other. }
+CleanupLock: TCriticalSection;
+
+{ Is the process that owns an extract dir still running? Only a positive
+  "gone" answer lets the cleaner delete the dir; access-denied or any unknown
+  state is treated as alive so a live package's files are never removed by a
+  concurrent instance. }
+function ProcessIsAlive(APid: Integer): Boolean;
+{$IFDEF WINDOWS}
+var
+  H: THandle;
+  ExitCode: DWORD;
+{$ENDIF}
+begin
+  if APid <= 0 then
+    Exit(False);                      { legacy name without a PID: stale }
+  if APid = Integer(GetProcessID) then
+    Exit(True);
+  Result := True;
+{$IFDEF UNIX}
+  { Signal 0 checks existence without delivering a signal. errno EPERM means
+    the process exists but belongs to another user: keep its files. }
+  if fpKill(APid, 0) <> 0 then
+  begin
+    if fpGetErrno = ESysESRCH then
+      Result := False;
+  end;
+{$ELSE}
+  {$IFDEF WINDOWS}
+  H := OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, DWORD(APid));
+  if H = 0 then
+  begin
+    if GetLastError = ERROR_INVALID_PARAMETER then
+      Result := False;
+    Exit;
+  end;
+  try
+    if GetExitCodeProcess(H, ExitCode) then
+      Result := ExitCode = STILL_ACTIVE;
+  finally
+    CloseHandle(H);
+  end;
+  {$ENDIF}
+{$ENDIF}
+end;
 
 { TOFDPackage }
 
@@ -163,6 +225,7 @@ begin
   FNameIndex.CaseSensitive := False;
   FNameIndex.Duplicates := dupIgnore;
   FNameIndexValid := False;
+  FExtractLock := TCriticalSection.Create;
   FFileName := '';
   FExtractDir := '';
 end;
@@ -171,12 +234,23 @@ destructor TOFDPackage.Destroy;
 begin
   if IsOpen then
     Close;
+  FExtractLock.Free;
   FNameIndex.Free;
   FEntries.Free;
   inherited Destroy;
 end;
 
 procedure TOFDPackage.DeleteDir(const ADir: String);
+begin
+  CleanupLock.Acquire;
+  try
+    DeleteDirUnlocked(ADir);
+  finally
+    CleanupLock.Release;
+  end;
+end;
+
+procedure TOFDPackage.DeleteDirUnlocked(const ADir: String);
 var
   SR: TSearchRec;
   DPath, S: String;
@@ -188,7 +262,7 @@ begin
       if (SR.Attr and faDirectory) <> 0 then
       begin
         if (SR.Name <> '.') and (SR.Name <> '..') then
-          DeleteDir(DPath + SR.Name);
+          DeleteDirUnlocked(DPath + SR.Name);
       end
       else
       begin
@@ -203,15 +277,35 @@ end;
 
 procedure TOFDPackage.Close;
 begin
-  if FExtractDir <> '' then
-  begin
-    DeleteDir(FExtractDir);
-    FExtractDir := '';
+  { Take the lock BEFORE clearing FFileName: an in-flight extraction reads
+    FFileName while it runs, so invalidating the package from outside the lock
+    could hand TUnZipper an empty file name mid-extraction. Holding the lock
+    makes the invalidation + directory removal atomic with respect to readers. }
+  FExtractLock.Acquire;
+  try
+    FFileName := '';
+    if FExtractDir <> '' then
+    begin
+      DeleteDir(FExtractDir);
+      FExtractDir := '';
+    end;
+    FEntries.Clear;
+    FNameIndex.Clear;
+    FNameIndexValid := False;
+  finally
+    FExtractLock.Release;
   end;
-  FFileName := '';
-  FEntries.Clear;
-  FNameIndex.Clear;
-  FNameIndexValid := False;
+end;
+
+function TOFDPackage.EntryDiskPath(const AEntryName: String): String;
+var
+  Rel: String;
+begin
+  Rel := AEntryName;
+  while (Length(Rel) > 0) and ((Rel[1] = '/') or (Rel[1] = '\')) do
+    Rel := Copy(Rel, 2, MaxInt);
+  Result := IncludeTrailingPathDelimiter(FExtractDir) +
+    StringReplace(Rel, '/', PathDelim, [rfReplaceAll]);
 end;
 
 function TOFDPackage.GetExtractRootDir: String;
@@ -249,19 +343,36 @@ end;
 procedure TOFDPackage.CleanupStaleExtractDirs(const ARoot: String);
 var
   SR: TSearchRec;
-  DirPath: String;
+  ToDelete: TStringList;
+  I: Integer;
 begin
-  { Delete ofd_extract_* dirs not owned by the current process.
-    These are leftovers from crashed runs. Keep current-process dirs:
-    another TOFDPackage instance in the same process may be using them. }
-  if FindFirst(IncludeTrailingPathDelimiter(ARoot) + 'ofd_extract_*', faDirectory, SR) = 0 then
-  begin
-    repeat
-      DirPath := IncludeTrailingPathDelimiter(ARoot) + SR.Name;
-      if (ParseExtractOwner(SR.Name) <> Integer(GetProcessID)) then
-        DeleteDir(DirPath);
-    until FindNext(SR) <> 0;
-    FindClose(SR);
+  { Delete extraction dirs whose owner process is gone. Live instances (this
+    process or another one) keep their dirs: deleting a concurrent instance's
+    dir is what broke multi-instance use. Legacy names without a PID are
+    treated as stale. }
+  ToDelete := TStringList.Create;
+  CleanupLock.Acquire;
+  try
+    if FindFirst(IncludeTrailingPathDelimiter(ARoot) + 'ofd_extract_*', faDirectory, SR) = 0 then
+    begin
+      try
+        repeat
+          if ((SR.Attr and faDirectory) <> 0) and
+             (SR.Name <> '.') and (SR.Name <> '..') and
+             (not ProcessIsAlive(ParseExtractOwner(SR.Name))) then
+            ToDelete.Add(IncludeTrailingPathDelimiter(ARoot) + SR.Name);
+        until FindNext(SR) <> 0;
+      finally
+        FindClose(SR);
+      end;
+    end;
+    { Delete after the enumeration is closed: DeleteDirUnlocked runs its own
+      FindFirst/FindNext, and nesting scans corrupts the outer one on darwin. }
+    for I := 0 to ToDelete.Count - 1 do
+      DeleteDirUnlocked(ToDelete[I]);
+  finally
+    CleanupLock.Release;
+    ToDelete.Free;
   end;
 end;
 
@@ -406,22 +517,33 @@ end;
 
 { Extract a single archive entry (and its parent directories) to the temp dir
   on first access. Keeps open fast: only the entries that are actually read are
-  decompressed. }
-procedure TOFDPackage.EnsureExtracted(const AInternalPath: String);
+  decompressed. Must be called with FExtractLock held. }
+function TOFDPackage.ExtractEntryLocked(const AInternalPath: String): String;
 var
   UnZipper: TUnZipper;
   FileList: TStringList;
   Idx: Integer;
+  ExtractName, EntryPath: String;
 begin
+  Result := '';
   if not IsOpen then Exit;
-  if FileExists(StringReplace(
-    IncludeTrailingPathDelimiter(FExtractDir) + AInternalPath,
-    '/', PathDelim, [rfReplaceAll])) then Exit;
+
+  { Use the archive's own spelling for the output path. The caller's name is
+    matched case-insensitively, but Linux filesystems are case-sensitive and
+    paszlib writes the entry under its stored name. }
+  Idx := FindEntryIndex(AInternalPath);
+  if (Idx >= 0) and (Idx < FEntries.Count) then
+    ExtractName := FEntries[Idx]
+  else
+    ExtractName := AInternalPath;
+  EntryPath := EntryDiskPath(ExtractName);
+  Result := EntryPath;
+  if FileExists(EntryPath) then Exit;
 
   FileList := TStringList.Create;
   UnZipper := nil;
   try
-    FileList.Add(AInternalPath);
+    FileList.Add(ExtractName);
     UnZipper := TUnZipper.Create;
     UnZipper.FileName := FFileName;
     UnZipper.OutputPath := FExtractDir;
@@ -429,19 +551,31 @@ begin
       UnZipper.UnZipFiles(FileList);
     except
       on E: Exception do
+      begin
+        { Do not leave a partial file: the next caller would see FileExists
+          and read truncated data instead of retrying the extraction. }
+        try
+          if FileExists(EntryPath) then DeleteFile(EntryPath);
+        except
+        end;
         raise EOFDPackageError.CreateFmt(
           '解压条目失败: %s (文件: %s, 错误: %s)', [AInternalPath, FFileName, E.Message]);
+      end;
     end;
-    { Both spellings: the name written on disk is the archive's own, which may
-      differ in case from the name the caller asked for. }
-    ForceExtractedPathUsable(FExtractDir, AInternalPath);
-    Idx := FindEntryIndex(AInternalPath);
-    if (Idx >= 0) and (Idx < FEntries.Count) and
-       (FEntries[Idx] <> AInternalPath) then
-      ForceExtractedPathUsable(FExtractDir, FEntries[Idx]);
+    ForceExtractedPathUsable(FExtractDir, ExtractName);
   finally
     FileList.Free;
     UnZipper.Free;
+  end;
+end;
+
+procedure TOFDPackage.EnsureExtracted(const AInternalPath: String);
+begin
+  FExtractLock.Acquire;
+  try
+    ExtractEntryLocked(AInternalPath);
+  finally
+    FExtractLock.Release;
   end;
 end;
 
@@ -577,7 +711,6 @@ function TOFDPackage.OpenStream(const AInternalPath: String): TStream;
 var
   EntryIdx: Integer;
   FilePath: String;
-  DirPath: String;
   Normalized: String;
   ResolvedFile, ResolvedRoot: String;
 begin
@@ -591,31 +724,43 @@ begin
   while (Length(Normalized) > 0) and ((Normalized[1] = '/') or (Normalized[1] = '\')) do
     Normalized := Copy(Normalized, 2, MaxInt);
 
-  EntryIdx := FindEntryIndex(Normalized);
-  if EntryIdx < 0 then
-    raise EOFDPackageError.CreateFmt(
-      '内部文件不存在: %s (文件: %s)', [AInternalPath, FFileName]);
+  { Hold the lock across extraction and opening the file: otherwise Close can
+    remove the extract dir between EnsureExtracted returning and the stream
+    being created. Entry lookup happens under the same lock because Close
+    clears FEntries/FNameIndex while holding it. }
+  FExtractLock.Acquire;
+  try
+    if not IsOpen then
+      raise EOFDPackageError.CreateFmt(
+        '无法访问条目: 包未打开 (文件: %s)', [FFileName]);
 
-  { Lazy extraction: decompress this entry (and its dirs) on first read only. }
-  EnsureExtracted(Normalized);
+    EntryIdx := FindEntryIndex(Normalized);
+    if EntryIdx < 0 then
+      raise EOFDPackageError.CreateFmt(
+        '内部文件不存在: %s (文件: %s)', [AInternalPath, FFileName]);
 
-  { Cross-platform path joining }
-  DirPath := IncludeTrailingPathDelimiter(FExtractDir);
-  FilePath := DirPath + Normalized;
-  { Normalize path separators for the platform }
-  FilePath := StringReplace(FilePath, '/', PathDelim, [rfReplaceAll]);
+    { Resolve to the archive's spelling before touching the filesystem: Linux
+      is case-sensitive and paszlib extracts under the stored name, not the
+      name the caller passed (which may also carry a trailing slash). }
+    Normalized := FEntries[EntryIdx];
 
-  { 安全校验：确保解压后文件在临时目录内。使用 ExpandFileName 规范化路径，
-    以捕获 '..' 段、符号链接等任何解析后逃逸出临时目录的情况。 }
-  ResolvedFile := ExpandFileName(FilePath);
-  ResolvedRoot := ExpandFileName(FExtractDir);
-  if not ((Length(ResolvedFile) > Length(ResolvedRoot)) and
-          (CompareText(Copy(ResolvedFile, 1, Length(ResolvedRoot)), ResolvedRoot) = 0)) then
-    raise EOFDPathSecurityError.CreateFmt(
-      '安全错误: 解压路径逃逸 (路径: %s, 临时目录: %s)',
-      [FilePath, FExtractDir]);
+    { Lazy extraction: decompress this entry (and its dirs) on first read. }
+    FilePath := ExtractEntryLocked(Normalized);
 
-  Result := TFileStream.Create(FilePath, fmOpenRead or fmShareDenyWrite);
+    { 安全校验：确保解压后文件在临时目录内。使用 ExpandFileName 规范化路径，
+      以捕获 '..' 段、符号链接等任何解析后逃逸出临时目录的情况。 }
+    ResolvedFile := ExpandFileName(FilePath);
+    ResolvedRoot := ExpandFileName(FExtractDir);
+    if not ((Length(ResolvedFile) > Length(ResolvedRoot)) and
+            (CompareText(Copy(ResolvedFile, 1, Length(ResolvedRoot)), ResolvedRoot) = 0)) then
+      raise EOFDPathSecurityError.CreateFmt(
+        '安全错误: 解压路径逃逸 (路径: %s, 临时目录: %s)',
+        [FilePath, FExtractDir]);
+
+    Result := TFileStream.Create(FilePath, fmOpenRead or fmShareDenyWrite);
+  finally
+    FExtractLock.Release;
+  end;
 end;
 
 function TOFDPackage.ReadAsBytes(const AInternalPath: String): TBytes;
@@ -764,5 +909,11 @@ begin
     Pkg.Free;
   end;
 end;
+
+initialization
+  CleanupLock := TCriticalSection.Create;
+
+finalization
+  CleanupLock.Free;
 
 end.
