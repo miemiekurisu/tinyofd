@@ -29,6 +29,7 @@ type
     procedure TestLayerGroupBoundaryCtm;
     procedure TestLayerRegionReachesObjects;
     procedure TestDeltaRepeatCapped;
+    procedure TestDecimalCommaLocaleParsing;
   end;
 
 implementation
@@ -355,6 +356,53 @@ begin
     end;
   finally
     Doc.Free;
+  end;
+end;
+
+procedure TTestParseDivergence.TestDecimalCommaLocaleParsing;
+var
+  Doc: TOFDDocument;
+  Page: TOFDPage;
+  Obj: TOFDPathObject;
+  Saved: TFormatSettings;
+begin
+  { 回归：系统 locale 使用小数逗号时，OFD 属性中的 '.' 必须仍被正确解析。 }
+  Saved := DefaultFormatSettings;
+  try
+    DefaultFormatSettings.DecimalSeparator := ',';
+    DefaultFormatSettings.ThousandSeparator := '.';
+    BuildPackage(
+      '<ofd:PathObject ID="60" Boundary="10.5 20.25 30.75 40.5" ' +
+      'CTM="1.5 0 0 2.5 3.5 4.5">' +
+      '<ofd:AbbreviatedData>M 0 0 L 10.5 20.25</ofd:AbbreviatedData>' +
+      '<ofd:FillColor Value="0 0 0"/>' +
+      '</ofd:PathObject>');
+    Doc := TOFDDocument.Create;
+    try
+      Doc.Open(FOfdPath);
+      Page := TOFDPage.Create(Doc, Doc.GetPageEntryByIndex(0));
+      try
+        Page.Load;
+        Obj := TOFDPathObject(FindById(Page, '60'));
+        CheckNotNull(Obj, 'PathObject parsed under comma locale');
+        CheckEquals(10.5, Obj.Left, 1e-10, 'boundary left');
+        CheckEquals(20.25, Obj.Top, 1e-10, 'boundary top');
+        CheckEquals(30.75, Obj.Width, 1e-10, 'boundary width');
+        CheckEquals(40.5, Obj.Height, 1e-10, 'boundary height');
+        CheckEquals(1.5, Obj.CTM[0, 0], 1e-10, 'CTM a');
+        CheckEquals(2.5, Obj.CTM[1, 1], 1e-10, 'CTM d');
+        CheckEquals(3.5, Obj.CTM[0, 2], 1e-10, 'CTM e');
+        CheckEquals(4.5, Obj.CTM[1, 2], 1e-10, 'CTM f');
+        CheckTrue(Pos('10.5 20.25', Obj.AbbreviatedData) > 0,
+          'path data preserved verbatim');
+      finally
+        Page.Free;
+      end;
+    finally
+      Doc.Free;
+    end;
+  finally
+    DefaultFormatSettings := Saved;
   end;
 end;
 

@@ -57,6 +57,7 @@ type
     procedure TestImage_CTMRotationNormalized;
     procedure TestParseColor_RGB_OverRangeClamped;
     procedure TestParseColor_Gray_OverRangeClamped;
+    procedure TestPathData_DecimalCommaLocale;
   private
     procedure AddDrawParamLayer(const ADrawParamID: String);
     function FindStrokeColor(out AR: Double): Boolean;
@@ -1090,6 +1091,53 @@ var
 begin
   C := FCompiler.ParseColor('400');
   CheckEquals(1.0, C.FValues[0], 0.001, '400 -> 400/255 -> clamped to 1');
+end;
+
+procedure TTestPageCompilerTransform.TestPathData_DecimalCommaLocale;
+var
+  Path: TOFDPathObject;
+  DL: TOFDDisplayList;
+  I: Integer;
+  Cmd: TOFDCommand;
+  PathCmd: TOFDPathCommand;
+  Saved: TFormatSettings;
+begin
+  { 回归：小数逗号 locale 下 AbbreviatedData 中的 '.' 坐标必须可解析。 }
+  Path := TOFDPathObject.Create('path_locale');
+  Path.Fill := True;
+  Path.FillColor := '0 0 0';
+  Path.Stroke := False;
+  Path.AbbreviatedData := 'M 10.5 20.25 L 30.75 40.5';
+  FPage.Objects.Add(Path);
+
+  Saved := DefaultFormatSettings;
+  try
+    DefaultFormatSettings.DecimalSeparator := ',';
+    DefaultFormatSettings.ThousandSeparator := '.';
+    DL := FCompiler.Compile(FPage);
+    try
+      PathCmd := nil;
+      for I := 0 to DL.CommandCount - 1 do
+      begin
+        Cmd := DL.GetCommand(I);
+        if Assigned(Cmd) and (Cmd.CommandType = ctFillPath) then
+        begin
+          PathCmd := TOFDPathCommand(Cmd);
+          Break;
+        end;
+      end;
+      CheckNotNull(PathCmd, 'fill path emitted under comma locale');
+      CheckTrue(Length(PathCmd.Path) >= 2, 'path has move and line commands');
+      CheckEquals(10.5, PathCmd.Path[0].X, 1e-10, 'move x');
+      CheckEquals(20.25, PathCmd.Path[0].Y, 1e-10, 'move y');
+      CheckEquals(30.75, PathCmd.Path[1].X, 1e-10, 'line x');
+      CheckEquals(40.5, PathCmd.Path[1].Y, 1e-10, 'line y');
+    finally
+      DL.Free;
+    end;
+  finally
+    DefaultFormatSettings := Saved;
+  end;
 end;
 
 initialization

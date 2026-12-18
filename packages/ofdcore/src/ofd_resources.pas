@@ -923,7 +923,7 @@ begin
        LineWStr := DrawParamNode.GetAttribute('LineWidth');
        if LineWStr <> '' then
        begin
-         DP.LineWidth := StrToFloatDef(LineWStr, 0.353);
+         DP.LineWidth := OFDStrToFloatDef(LineWStr, 0.353);
          DP.LineWidthSet := True;
        end;
 
@@ -939,12 +939,12 @@ begin
        end;
        if DrawParamNode.GetAttribute('DashOffset') <> '' then
        begin
-         DP.DashOffset := StrToFloatDef(DrawParamNode.GetAttribute('DashOffset'), 0);
+         DP.DashOffset := OFDStrToFloatDef(DrawParamNode.GetAttribute('DashOffset'), 0);
          DP.DashOffsetSet := True;
        end;
        if DrawParamNode.GetAttribute('MiterLimit') <> '' then
        begin
-         DP.MiterLimit := StrToFloatDef(DrawParamNode.GetAttribute('MiterLimit'), 3.528);
+         DP.MiterLimit := OFDStrToFloatDef(DrawParamNode.GetAttribute('MiterLimit'), 3.528);
          DP.MiterLimitSet := True;
        end;
 
@@ -958,7 +958,7 @@ begin
            DashParts.DelimitedText := DrawParamNode.GetAttribute('DashPattern');
            SetLength(DashValues, DashParts.Count);
            for J := 0 to DashParts.Count - 1 do
-             DashValues[J] := StrToFloatDef(DashParts[J], 0);
+             DashValues[J] := OFDStrToFloatDef(DashParts[J], 0);
            DP.DashPattern := DashValues;
          finally
            DashParts.Free;

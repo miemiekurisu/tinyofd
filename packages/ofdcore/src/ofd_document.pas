@@ -1281,10 +1281,10 @@ begin
               Parts.DelimitedText := BoundaryStr;
               if Parts.Count >= 4 then
               begin
-                Stamp.Left := StrToFloatDef(Parts[0], 0);
-                Stamp.Top := StrToFloatDef(Parts[1], 0);
-                Stamp.Width := StrToFloatDef(Parts[2], 0);
-                Stamp.Height := StrToFloatDef(Parts[3], 0);
+                Stamp.Left := OFDStrToFloatDef(Parts[0], 0);
+                Stamp.Top := OFDStrToFloatDef(Parts[1], 0);
+                Stamp.Width := OFDStrToFloatDef(Parts[2], 0);
+                Stamp.Height := OFDStrToFloatDef(Parts[3], 0);
               end;
             finally
               Parts.Free;
@@ -1302,10 +1302,10 @@ begin
               Parts.DelimitedText := ClipStr;
               if Parts.Count >= 4 then
               begin
-                Stamp.ClipLeft := StrToFloatDef(Parts[0], 0);
-                Stamp.ClipTop := StrToFloatDef(Parts[1], 0);
-                Stamp.ClipWidth := StrToFloatDef(Parts[2], 0);
-                Stamp.ClipHeight := StrToFloatDef(Parts[3], 0);
+                Stamp.ClipLeft := OFDStrToFloatDef(Parts[0], 0);
+                Stamp.ClipTop := OFDStrToFloatDef(Parts[1], 0);
+                Stamp.ClipWidth := OFDStrToFloatDef(Parts[2], 0);
+                Stamp.ClipHeight := OFDStrToFloatDef(Parts[3], 0);
                 Stamp.HasClip := True;
               end;
             finally
@@ -1455,10 +1455,10 @@ begin
             AreaParts.DelimitedText := BoxStr;
             if AreaParts.Count >= 4 then
             begin
-              DefPBLeft := StrToFloatDef(AreaParts[0], 0);
-              DefPBTop := StrToFloatDef(AreaParts[1], 0);
-              DefPBW := StrToFloatDef(AreaParts[2], 0);
-              DefPBH := StrToFloatDef(AreaParts[3], 0);
+              DefPBLeft := OFDStrToFloatDef(AreaParts[0], 0);
+              DefPBTop := OFDStrToFloatDef(AreaParts[1], 0);
+              DefPBW := OFDStrToFloatDef(AreaParts[2], 0);
+              DefPBH := OFDStrToFloatDef(AreaParts[3], 0);
               { PhysicalBox is "Left Top Width Height". }
               DefaultPageWidth := DefPBW;
               DefaultPageHeight := DefPBH;
@@ -1531,10 +1531,10 @@ begin
             AreaParts.DelimitedText := AreaStr;
             if AreaParts.Count >= 4 then
             begin
-              AreaLeft := StrToFloatDef(AreaParts[0], 0);
-              AreaTop := StrToFloatDef(AreaParts[1], 0);
-              AreaW := StrToFloatDef(AreaParts[2], 0);
-              AreaH := StrToFloatDef(AreaParts[3], 0);
+              AreaLeft := OFDStrToFloatDef(AreaParts[0], 0);
+              AreaTop := OFDStrToFloatDef(AreaParts[1], 0);
+              AreaW := OFDStrToFloatDef(AreaParts[2], 0);
+              AreaH := OFDStrToFloatDef(AreaParts[3], 0);
               { Area format: "Left Top Width Height" or "Left Top Right Bottom" }
               if (AreaW > 300) and (AreaLeft > 0) then
                 PageWidth := AreaW - AreaLeft
@@ -1670,8 +1670,8 @@ begin
             if Parts.Count >= 4 then
             begin
               { PhysicalBox is "Left Top Width Height". }
-              AW := StrToFloatDef(Parts[2], 0);
-              AH := StrToFloatDef(Parts[3], 0);
+              AW := OFDStrToFloatDef(Parts[2], 0);
+              AH := OFDStrToFloatDef(Parts[3], 0);
               Result := (AW > 0) and (AH > 0);
               Exit;
             end;
@@ -1708,8 +1708,8 @@ begin
       if Parts.Count >= 4 then
       begin
         { PhysicalBox is "Left Top Width Height". }
-        AW := StrToFloatDef(Parts[2], 0);
-        AH := StrToFloatDef(Parts[3], 0);
+        AW := OFDStrToFloatDef(Parts[2], 0);
+        AH := OFDStrToFloatDef(Parts[3], 0);
         Result := (AW > 0) and (AH > 0);
       end;
     finally

@@ -518,14 +518,26 @@ end;
 procedure TTestOFDXMLNode.TestParseDoubleCommaSeparator;
 var
   P: TOFDXMLParser;
+  Saved: TFormatSettings;
 begin
   { 小数点解析必须与系统 locale 无关 }
-  P := TOFDXMLParser.Create;
-  CheckEquals(85.4, P.ParseDouble('85.4', 0), 1e-10, 'dot decimal explicit');
-  CheckEquals(85.4, P.ParseDouble('85,4', 0), 1e-10, 'comma accepted and normalized');
-  CheckEquals(85.42, P.ParseDouble('85.42', 0), 1e-10, 'dot decimal two fractions');
-  CheckEquals(85.42, P.ParseDouble('85,42', 0), 1e-10, 'comma decimal two fractions');
-  P.Free;
+  Saved := DefaultFormatSettings;
+  try
+    DefaultFormatSettings.DecimalSeparator := ',';
+    DefaultFormatSettings.ThousandSeparator := '.';
+    P := TOFDXMLParser.Create;
+    try
+      CheckEquals(85.4, P.ParseDouble('85.4', 0), 1e-10, 'dot decimal explicit');
+      CheckEquals(85.4, P.ParseDouble('85,4', 0), 1e-10, 'comma accepted and normalized');
+      CheckEquals(85.42, P.ParseDouble('85.42', 0), 1e-10, 'dot decimal two fractions');
+      CheckEquals(85.42, P.ParseDouble('85,42', 0), 1e-10, 'comma decimal two fractions');
+      CheckEquals(-7, P.ParseDouble('not-a-number', -7), 1e-10, 'invalid returns default');
+    finally
+      P.Free;
+    end;
+  finally
+    DefaultFormatSettings := Saved;
+  end;
 end;
 initialization
   RegisterTest(TTestOFDXMLNode);

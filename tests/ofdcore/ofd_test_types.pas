@@ -108,6 +108,7 @@ type
     procedure TestOFDDisplayCacheShouldEvict_DisabledCaps;
     procedure TestOFDDisplayCacheShouldEvict_NegativeInputs;
     procedure TestOFDDisplayCacheShouldEvict_RandomSeeded;
+    procedure TestLocaleSafeNumericHelpers;
   end;
 
 implementation
@@ -1377,6 +1378,51 @@ begin
         'random: loop stops only inside the byte budget (seed ' +
         IntToStr(Seed) + ')');
   end;
+end;
+
+procedure TTestOFDTypes.TestLocaleSafeNumericHelpers;
+var
+  Saved: TFormatSettings;
+  V: Double;
+  S: String;
+begin
+  { 回归：小数逗号 locale 下 OFD 数值仍必须按 '.' 解析；逗号输入继续被
+    接受；解析失败返回默认值；输出固定使用 '.'。 }
+  Saved := DefaultFormatSettings;
+  try
+    DefaultFormatSettings.DecimalSeparator := ',';
+    DefaultFormatSettings.ThousandSeparator := '.';
+
+    CheckEquals(12.34, OFDStrToFloatDef('12.34', -1), 1e-10,
+      'dot decimal parses under comma locale');
+    CheckEquals(-12.5, OFDStrToFloatDef(' -12.5 ', -1), 1e-10,
+      'whitespace trimmed and sign kept');
+    CheckEquals(12.34, OFDStrToFloatDef('12,34', -1), 1e-10,
+      'comma decimal accepted');
+    CheckEquals(-1, OFDStrToFloatDef('12.3.4', -1), 1e-10,
+      'malformed input returns default');
+    CheckEquals(-1, OFDStrToFloatDef('', -1), 1e-10,
+      'empty input returns default');
+
+    CheckTrue(OFDTryStrToFloat('12.34', V), 'TryStr dot succeeds');
+    CheckEquals(12.34, V, 1e-10, 'TryStr dot value');
+    CheckTrue(OFDTryStrToFloat('12,34', V), 'TryStr comma succeeds');
+    CheckEquals(12.34, V, 1e-10, 'TryStr comma value');
+    CheckFalse(OFDTryStrToFloat('abc', V), 'TryStr invalid fails');
+    CheckEquals(0, V, 1e-10, 'failed TryStr clears output');
+
+    S := OFDFloatToStr(12.34);
+    CheckTrue(Pos('.', S) > 0, 'float output uses dot');
+    CheckTrue(Pos(',', S) = 0, 'float output has no comma');
+    CheckEquals(12.34, OFDStrToFloatDef(S, -1), 1e-10, 'float output round-trips');
+    CheckEquals('1.5', OFDFormatFloat('0.###', 1.5), 'formatted output uses dot');
+    CheckTrue(DefaultFormatSettings.DecimalSeparator = ',',
+      'helpers never mutate the global locale');
+  finally
+    DefaultFormatSettings := Saved;
+  end;
+  CheckEquals(12.34, OFDStrToFloatDef('12.34', -1), 1e-10,
+    'parsing is locale independent after restore');
 end;
 
 initialization

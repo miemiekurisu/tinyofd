@@ -7,6 +7,7 @@ type
   TTestOFDPageModels = class(TTestCase)
   published
     procedure TestBoundaryCreate;
+    procedure TestBoundaryCreateCommaLocale;
     procedure TestBoundaryDefaults;
     procedure TestPageDefCreate;
     procedure TestPageDefSharedResources;
@@ -39,6 +40,30 @@ begin
   CheckEquals(200, B.Bottom, 'bottom');
   CheckEquals('b1', B.BoundaryId, 'id');
   B.Free;
+end;
+
+procedure TTestOFDPageModels.TestBoundaryCreateCommaLocale;
+var
+  B: TOFDBoundary;
+  Saved: TFormatSettings;
+begin
+  { 回归：德语等小数逗号 locale 下 Boundary 仍按 '.' 解析 }
+  Saved := DefaultFormatSettings;
+  try
+    DefaultFormatSettings.DecimalSeparator := ',';
+    DefaultFormatSettings.ThousandSeparator := '.';
+    B := TOFDBoundary.Create('10.5', '20.25', '30.75', '40.5', 'b2');
+    try
+      CheckEquals(10.5, B.Left, 1e-10, 'left');
+      CheckEquals(20.25, B.Top, 1e-10, 'top');
+      CheckEquals(30.75, B.Right, 1e-10, 'right');
+      CheckEquals(40.5, B.Bottom, 1e-10, 'bottom');
+    finally
+      B.Free;
+    end;
+  finally
+    DefaultFormatSettings := Saved;
+  end;
 end;
 procedure TTestOFDPageModels.TestBoundaryDefaults;
 var

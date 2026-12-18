@@ -976,8 +976,8 @@ begin
 
       if (Cmd = cTokM) or (Cmd = cTokL) then
       begin
-        if (I + 1 < Parts.Count) and TryStrToFloat(Parts[I], Values[0]) and
-           TryStrToFloat(Parts[I + 1], Values[1]) then
+        if (I + 1 < Parts.Count) and OFDTryStrToFloat(Parts[I], Values[0]) and
+           OFDTryStrToFloat(Parts[I + 1], Values[1]) then
         begin
           SetLength(ACommands, CmdIdx + 1);
           if Cmd = cTokM then
@@ -999,12 +999,12 @@ begin
         { Cubic Bezier: 6 params = control1(x,y) + control2(x,y) + endpoint(x,y) }
         if (I + 5 < Parts.Count) then
         begin
-          if TryStrToFloat(Parts[I], Values[0]) and
-             TryStrToFloat(Parts[I+1], Values[1]) and
-             TryStrToFloat(Parts[I+2], Values[2]) and
-             TryStrToFloat(Parts[I+3], Values[3]) and
-             TryStrToFloat(Parts[I+4], Values[4]) and
-             TryStrToFloat(Parts[I+5], Values[5]) then
+          if OFDTryStrToFloat(Parts[I], Values[0]) and
+             OFDTryStrToFloat(Parts[I+1], Values[1]) and
+             OFDTryStrToFloat(Parts[I+2], Values[2]) and
+             OFDTryStrToFloat(Parts[I+3], Values[3]) and
+             OFDTryStrToFloat(Parts[I+4], Values[4]) and
+             OFDTryStrToFloat(Parts[I+5], Values[5]) then
           begin
             SetLength(ACommands, CmdIdx + 1);
             ACommands[CmdIdx].Cmd := pcCubicTo;
@@ -1024,10 +1024,10 @@ begin
         { Quadratic Bezier: 4 params = control(x,y) + endpoint(x,y) }
         if (I + 3 < Parts.Count) then
         begin
-          if TryStrToFloat(Parts[I], Values[0]) and
-             TryStrToFloat(Parts[I+1], Values[1]) and
-             TryStrToFloat(Parts[I+2], Values[2]) and
-             TryStrToFloat(Parts[I+3], Values[3]) then
+          if OFDTryStrToFloat(Parts[I], Values[0]) and
+             OFDTryStrToFloat(Parts[I+1], Values[1]) and
+             OFDTryStrToFloat(Parts[I+2], Values[2]) and
+             OFDTryStrToFloat(Parts[I+3], Values[3]) then
           begin
             SetLength(ACommands, CmdIdx + 1);
             ACommands[CmdIdx].Cmd := pcQuadraticTo;
@@ -1053,8 +1053,8 @@ begin
              (NextCmd <> cTokC) and (NextCmd <> cTokS) and
              (NextCmd <> cTokZ) and (NextCmd <> cTokQ) and
              (NextCmd <> cTokClosePath) and
-             TryStrToFloat(Parts[I], Values[0]) and
-             TryStrToFloat(Parts[I + 1], Values[1]) then
+             OFDTryStrToFloat(Parts[I], Values[0]) and
+             OFDTryStrToFloat(Parts[I + 1], Values[1]) then
           begin
             SetLength(ACommands, CmdIdx + 1);
             ACommands[CmdIdx].Cmd := pcMoveTo;
@@ -1146,10 +1146,10 @@ begin
     if Parts.Count >= 4 then
     begin
       { CMYK: 4 components, 0-100 range -> normalize to 0-1 }
-      R := StrToFloatDef(Parts[0], 0) / 100.0;
-      G := StrToFloatDef(Parts[1], 0) / 100.0;
-      B := StrToFloatDef(Parts[2], 0) / 100.0;
-      K := StrToFloatDef(Parts[3], 0) / 100.0;
+      R := OFDStrToFloatDef(Parts[0], 0) / 100.0;
+      G := OFDStrToFloatDef(Parts[1], 0) / 100.0;
+      B := OFDStrToFloatDef(Parts[2], 0) / 100.0;
+      K := OFDStrToFloatDef(Parts[3], 0) / 100.0;
       R := Max(0, Min(1, R));
       G := Max(0, Min(1, G));
       B := Max(0, Min(1, B));
@@ -1162,9 +1162,9 @@ begin
         Clamp after normalization: values outside the expected range (e.g. an
         over-range component or negatives) must not produce a Byte out of
         range downstream (range-checked builds drop the object). }
-      R := StrToFloatDef(Parts[0], 0);
-      G := StrToFloatDef(Parts[1], 0);
-      B := StrToFloatDef(Parts[2], 0);
+      R := OFDStrToFloatDef(Parts[0], 0);
+      G := OFDStrToFloatDef(Parts[1], 0);
+      B := OFDStrToFloatDef(Parts[2], 0);
       if R > 1 then R := R / 255.0;
       if G > 1 then G := G / 255.0;
       if B > 1 then B := B / 255.0;
@@ -1176,7 +1176,7 @@ begin
     else if Parts.Count >= 1 then
     begin
       { Grayscale: 1 component, 0-255 range -> normalize to 0-1 (clamped). }
-      R := StrToFloatDef(Parts[0], 0);
+      R := OFDStrToFloatDef(Parts[0], 0);
       if R > 1 then R := R / 255.0;
       R := Max(0, Min(1, R));
       Result := GrayColor(R);

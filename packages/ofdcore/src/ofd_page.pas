@@ -530,10 +530,10 @@ end;
 constructor TOFDBoundary.Create(const AL, AT, AR, AB, AID: String);
 begin
   inherited Create;
-  FLeft := StrToFloatDef(AL, 0);
-  FTop := StrToFloatDef(AT, 0);
-  FRight := StrToFloatDef(AR, 0);
-  FBottom := StrToFloatDef(AB, 0);
+  FLeft := OFDStrToFloatDef(AL, 0);
+  FTop := OFDStrToFloatDef(AT, 0);
+  FRight := OFDStrToFloatDef(AR, 0);
+  FBottom := OFDStrToFloatDef(AB, 0);
   FBoundaryId := AID;
 end;
 
@@ -720,14 +720,14 @@ begin
       Parts.DelimitedText := AShdNode.GetAttribute('StartPoint');
       if Parts.Count >= 2 then
       begin
-        FAxialShadingSpec.StartX := StrToFloatDef(Parts[0], 0);
-        FAxialShadingSpec.StartY := StrToFloatDef(Parts[1], 0);
+        FAxialShadingSpec.StartX := OFDStrToFloatDef(Parts[0], 0);
+        FAxialShadingSpec.StartY := OFDStrToFloatDef(Parts[1], 0);
       end;
       Parts.DelimitedText := AShdNode.GetAttribute('EndPoint');
       if Parts.Count >= 2 then
       begin
-        FAxialShadingSpec.EndX := StrToFloatDef(Parts[0], 0);
-        FAxialShadingSpec.EndY := StrToFloatDef(Parts[1], 0);
+        FAxialShadingSpec.EndX := OFDStrToFloatDef(Parts[0], 0);
+        FAxialShadingSpec.EndY := OFDStrToFloatDef(Parts[1], 0);
       end;
       SetLength(FAxialShadingSpec.ColorMap, 0);
       Segs := AShdNode.FindAllChildren('Segment');
@@ -738,7 +738,7 @@ begin
           begin
             Seg := TOFDXMLNode(Segs[I]);
             FillChar(Stop, SizeOf(Stop), 0);
-            Stop.Position := StrToFloatDef(Seg.GetAttribute('Position'), 0);
+            Stop.Position := OFDStrToFloatDef(Seg.GetAttribute('Position'), 0);
             ColorNode := Seg.FindChild('Color');
             if Assigned(ColorNode) then
             begin
@@ -749,14 +749,14 @@ begin
               Parts.DelimitedText := ColorStr;
               if Parts.Count >= 3 then
                 Stop.Color := RGBColor(
-                  StrToFloatDef(Parts[0], 0) / 255.0,
-                  StrToFloatDef(Parts[1], 0) / 255.0,
-                  StrToFloatDef(Parts[2], 0) / 255.0)
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[1], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[2], 0) / 255.0)
               else if Parts.Count >= 1 then
                 Stop.Color := RGBColor(
-                  StrToFloatDef(Parts[0], 0) / 255.0,
-                  StrToFloatDef(Parts[0], 0) / 255.0,
-                  StrToFloatDef(Parts[0], 0) / 255.0);
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0);
               SetLength(FAxialShadingSpec.ColorMap,
                 Length(FAxialShadingSpec.ColorMap) + 1);
               FAxialShadingSpec.ColorMap[High(FAxialShadingSpec.ColorMap)] := Stop;
@@ -774,18 +774,18 @@ begin
       Parts.DelimitedText := AShdNode.GetAttribute('StartPoint');
       if Parts.Count >= 2 then
       begin
-        FRadialShadingSpec.InnerCenterX := StrToFloatDef(Parts[0], 0);
-        FRadialShadingSpec.InnerCenterY := StrToFloatDef(Parts[1], 0);
+        FRadialShadingSpec.InnerCenterX := OFDStrToFloatDef(Parts[0], 0);
+        FRadialShadingSpec.InnerCenterY := OFDStrToFloatDef(Parts[1], 0);
       end;
       Parts.DelimitedText := AShdNode.GetAttribute('EndPoint');
       if Parts.Count >= 2 then
       begin
-        FRadialShadingSpec.OuterCenterX := StrToFloatDef(Parts[0], 0);
-        FRadialShadingSpec.OuterCenterY := StrToFloatDef(Parts[1], 0);
+        FRadialShadingSpec.OuterCenterX := OFDStrToFloatDef(Parts[0], 0);
+        FRadialShadingSpec.OuterCenterY := OFDStrToFloatDef(Parts[1], 0);
       end;
-      FRadialShadingSpec.InnerRadius := StrToFloatDef(
+      FRadialShadingSpec.InnerRadius := OFDStrToFloatDef(
         AShdNode.GetAttribute('StartRadius'), 0);
-      FRadialShadingSpec.OuterRadius := StrToFloatDef(
+      FRadialShadingSpec.OuterRadius := OFDStrToFloatDef(
         AShdNode.GetAttribute('EndRadius'), 0);
       SetLength(FRadialShadingSpec.ColorMap, 0);
       Segs := AShdNode.FindAllChildren('Segment');
@@ -796,7 +796,7 @@ begin
           begin
             Seg := TOFDXMLNode(Segs[I]);
             FillChar(Stop, SizeOf(Stop), 0);
-            Stop.Position := StrToFloatDef(Seg.GetAttribute('Position'), 0);
+            Stop.Position := OFDStrToFloatDef(Seg.GetAttribute('Position'), 0);
             ColorNode := Seg.FindChild('Color');
             if Assigned(ColorNode) then
             begin
@@ -807,14 +807,14 @@ begin
               Parts.DelimitedText := ColorStr;
               if Parts.Count >= 3 then
                 Stop.Color := RGBColor(
-                  StrToFloatDef(Parts[0], 0) / 255.0,
-                  StrToFloatDef(Parts[1], 0) / 255.0,
-                  StrToFloatDef(Parts[2], 0) / 255.0)
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[1], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[2], 0) / 255.0)
               else if Parts.Count >= 1 then
                 Stop.Color := RGBColor(
-                  StrToFloatDef(Parts[0], 0) / 255.0,
-                  StrToFloatDef(Parts[0], 0) / 255.0,
-                  StrToFloatDef(Parts[0], 0) / 255.0);
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0,
+                  OFDStrToFloatDef(Parts[0], 0) / 255.0);
               SetLength(FRadialShadingSpec.ColorMap,
                 Length(FRadialShadingSpec.ColorMap) + 1);
               FRadialShadingSpec.ColorMap[High(FRadialShadingSpec.ColorMap)] := Stop;
@@ -838,10 +838,10 @@ begin
   if not Assigned(APatternNode) then Exit;
   FillChar(FPatternSpec, SizeOf(FPatternSpec), 0);
   { Width/Height are the pattern cell size in mm. }
-  FPatternSpec.CellWidth := StrToFloatDef(APatternNode.GetAttribute('Width'), 0);
-  FPatternSpec.CellHeight := StrToFloatDef(APatternNode.GetAttribute('Height'), 0);
-  FPatternSpec.XStep := StrToFloatDef(APatternNode.GetAttribute('XStep'), FPatternSpec.CellWidth);
-  FPatternSpec.YStep := StrToFloatDef(APatternNode.GetAttribute('YStep'), FPatternSpec.CellHeight);
+  FPatternSpec.CellWidth := OFDStrToFloatDef(APatternNode.GetAttribute('Width'), 0);
+  FPatternSpec.CellHeight := OFDStrToFloatDef(APatternNode.GetAttribute('Height'), 0);
+  FPatternSpec.XStep := OFDStrToFloatDef(APatternNode.GetAttribute('XStep'), FPatternSpec.CellWidth);
+  FPatternSpec.YStep := OFDStrToFloatDef(APatternNode.GetAttribute('YStep'), FPatternSpec.CellHeight);
   if FPatternSpec.XStep <= 0 then FPatternSpec.XStep := FPatternSpec.CellWidth;
   if FPatternSpec.YStep <= 0 then FPatternSpec.YStep := FPatternSpec.CellHeight;
 
@@ -856,12 +856,12 @@ begin
       Parts.DelimitedText := CTMStr;
       if Parts.Count >= 6 then
       begin
-        FPatternSpec.CellTransform[0, 0] := StrToFloatDef(Parts[0], 1);
-        FPatternSpec.CellTransform[0, 1] := StrToFloatDef(Parts[2], 0);
-        FPatternSpec.CellTransform[0, 2] := StrToFloatDef(Parts[4], 0);
-        FPatternSpec.CellTransform[1, 0] := StrToFloatDef(Parts[1], 0);
-        FPatternSpec.CellTransform[1, 1] := StrToFloatDef(Parts[3], 1);
-        FPatternSpec.CellTransform[1, 2] := StrToFloatDef(Parts[5], 0);
+        FPatternSpec.CellTransform[0, 0] := OFDStrToFloatDef(Parts[0], 1);
+        FPatternSpec.CellTransform[0, 1] := OFDStrToFloatDef(Parts[2], 0);
+        FPatternSpec.CellTransform[0, 2] := OFDStrToFloatDef(Parts[4], 0);
+        FPatternSpec.CellTransform[1, 0] := OFDStrToFloatDef(Parts[1], 0);
+        FPatternSpec.CellTransform[1, 1] := OFDStrToFloatDef(Parts[3], 1);
+        FPatternSpec.CellTransform[1, 2] := OFDStrToFloatDef(Parts[5], 0);
         FPatternSpec.CellTransform[2, 2] := 1;
       end;
     finally
@@ -1145,10 +1145,10 @@ begin
     if Parts.Count >= 4 then
     begin
       { OFD ST_Box format: "L T W H" (Left, Top, Width, Height) }
-      L := StrToFloatDef(Parts[0], 0);
-      T := StrToFloatDef(Parts[1], 0);
-      W := StrToFloatDef(Parts[2], 0);
-      H := StrToFloatDef(Parts[3], 0);
+      L := OFDStrToFloatDef(Parts[0], 0);
+      T := OFDStrToFloatDef(Parts[1], 0);
+      W := OFDStrToFloatDef(Parts[2], 0);
+      H := OFDStrToFloatDef(Parts[3], 0);
       Result.Left := L;
       Result.Top := T;
       Result.Right := L + W;
@@ -1403,17 +1403,17 @@ begin
     if Parts.Count >= 4 then
     begin
       { PhysicalBox format: "Left Top Width Height" - W,H are dimensions, not coordinates }
-      LeftVal := StrToFloatDef(Parts[0], 0);
-      TopVal := StrToFloatDef(Parts[1], 0);
-      WidthVal := StrToFloatDef(Parts[2], 0);
-      HeightVal := StrToFloatDef(Parts[3], 0);
+      LeftVal := OFDStrToFloatDef(Parts[0], 0);
+      TopVal := OFDStrToFloatDef(Parts[1], 0);
+      WidthVal := OFDStrToFloatDef(Parts[2], 0);
+      HeightVal := OFDStrToFloatDef(Parts[3], 0);
       { Convert to Left/Top/Right/Bottom }
       { 校验失败会触发二次解析，先释放旧 Boundary 避免泄漏 }
       FBoundary.Free;
       FBoundary := TOFDBoundary.Create(
         Parts[0], Parts[1],
-        FloatToStr(LeftVal + WidthVal),
-        FloatToStr(TopVal + HeightVal),
+        OFDFloatToStr(LeftVal + WidthVal),
+        OFDFloatToStr(TopVal + HeightVal),
         '');
       { PhysicalBox is "Left Top Width Height" per GB/T 33190-2016: Width/Height
         are dimensions, not coordinates. Do NOT apply any coordinate heuristic
@@ -1641,10 +1641,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -1661,12 +1661,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -1705,10 +1705,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -1725,12 +1725,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -1906,7 +1906,7 @@ begin
   begin
     FFontID := ANode.GetAttribute('Font');
     FSize := ANode.GetAttribute('Size');
-    if FSize <> '' then FFontSize := StrToFloatDef(FSize, 0);
+    if FSize <> '' then FFontSize := OFDStrToFloatDef(FSize, 0);
     FFontColor := ANode.GetAttribute('FontColor');
     FFontColorSet := FFontColor <> '';
 
@@ -1921,10 +1921,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -1947,12 +1947,12 @@ begin
           // | a c e |
           // | b d f |
           // | 0 0 1 |
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);  // a
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);  // c
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);  // e
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);  // b
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);  // d
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);  // f
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);  // a
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);  // c
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);  // e
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);  // b
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);  // d
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);  // f
         end;
       finally
         Parts.Free;
@@ -1964,11 +1964,11 @@ begin
     FFundCode := ANode.GetAttribute('fundCode');
     FStrokeColor := ANode.GetAttribute('StrokeColor');
     FStrokeColorSet := FStrokeColor <> '';
-    FHScale := StrToFloatDef(ANode.GetAttribute('HScale'), 1);
+    FHScale := OFDStrToFloatDef(ANode.GetAttribute('HScale'), 1);
     FAlpha := OFDClampAlpha(ANode.GetAttribute('Alpha'));
     FReadDirection := StrToIntDef(ANode.GetAttribute('ReadDirection'), 0);
     FCharDirection := StrToIntDef(ANode.GetAttribute('CharDirection'), 0);
-    FLetterSpacing := StrToFloatDef(ANode.GetAttribute('LetterSpacing'), 0);
+    FLetterSpacing := OFDStrToFloatDef(ANode.GetAttribute('LetterSpacing'), 0);
 
     { Parse <FillColor> child element - some OFD files store color as
       a child element instead of the FontColor attribute (e.g. watermark stamps) }
@@ -2100,14 +2100,14 @@ begin
               J := OFD_MAX_DELTA_VALUES - Count;
             while J > 0 do
             begin
-              OFDAppendDeltaValue(DeltaValues, Count, StrToFloatDef(LastValue, 0));
+              OFDAppendDeltaValue(DeltaValues, Count, OFDStrToFloatDef(LastValue, 0));
               Dec(J);
             end;
             Inc(K, 3);
           end
           else
           begin
-            if TryStrToFloat(DeltaParts[K], DV) then
+            if OFDTryStrToFloat(DeltaParts[K], DV) then
               OFDAppendDeltaValue(DeltaValues, Count, DV);
             Inc(K);
           end;
@@ -2140,14 +2140,14 @@ begin
               J := OFD_MAX_DELTA_VALUES - Count;
             while J > 0 do
             begin
-              OFDAppendDeltaValue(DeltaYValues, Count, StrToFloatDef(LastValue, 0));
+              OFDAppendDeltaValue(DeltaYValues, Count, OFDStrToFloatDef(LastValue, 0));
               Dec(J);
             end;
             Inc(K, 3);
           end
           else
           begin
-            if TryStrToFloat(DeltaParts[K], DV) then
+            if OFDTryStrToFloat(DeltaParts[K], DV) then
               OFDAppendDeltaValue(DeltaYValues, Count, DV);
             Inc(K);
           end;
@@ -2254,8 +2254,8 @@ begin
     FImageId := ANode.GetAttribute('ResourceID');
     if FImageId = '' then
       FImageId := ANode.GetAttribute('imageID');
-    FWidth := StrToFloatDef(ANode.GetAttribute('width'), 0);
-    FHeight := StrToFloatDef(ANode.GetAttribute('height'), 0);
+    FWidth := OFDStrToFloatDef(ANode.GetAttribute('width'), 0);
+    FHeight := OFDStrToFloatDef(ANode.GetAttribute('height'), 0);
 
     BoundStr := ANode.GetAttribute('Boundary');
     if BoundStr <> '' then
@@ -2267,10 +2267,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -2287,12 +2287,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -2326,7 +2326,7 @@ begin
   LPage := Self;
   with PathObj do
   begin
-    FLineWidth := StrToFloatDef(ANode.GetAttribute('LineWidth'), 0.353);
+    FLineWidth := OFDStrToFloatDef(ANode.GetAttribute('LineWidth'), 0.353);
     FLineWidthSet := ANode.GetAttribute('LineWidth') <> '';
     FJoinStyle := ANode.GetAttribute('Join');
     if ANode.GetAttribute('Fill') = '' then
@@ -2354,10 +2354,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -2374,12 +2374,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -2506,7 +2506,7 @@ begin
   VS := TOFDVectorShape.Create(ANode.GetAttribute('ID'));
   with VS do
   begin
-    FLineWidth := StrToFloatDef(ANode.GetAttribute('LineWidth'), 0);
+    FLineWidth := OFDStrToFloatDef(ANode.GetAttribute('LineWidth'), 0);
     FFillStyle := ANode.GetAttribute('FillColor');
     FStrokeStyle := ANode.GetAttribute('StrokeColor');
     FStroke := ANode.GetAttribute('Stroke') <> 'false';
@@ -2537,7 +2537,7 @@ begin
   VS := TOFDVectorShape.Create(ANode.GetAttribute('ID'));
   with VS do
   begin
-    FLineWidth := StrToFloatDef(ANode.GetAttribute('LineWidth'), 0);
+    FLineWidth := OFDStrToFloatDef(ANode.GetAttribute('LineWidth'), 0);
     FFillStyle := ANode.GetAttribute('FillColor');
     FStrokeStyle := ANode.GetAttribute('StrokeColor');
     FStroke := ANode.GetAttribute('Stroke') <> 'false';
@@ -2576,10 +2576,10 @@ begin
       Parts.DelimitedText := BoundStr;
       if Parts.Count >= 4 then
       begin
-        AObj.Left := StrToFloatDef(Parts[0], 0);
-        AObj.Top := StrToFloatDef(Parts[1], 0);
-        AObj.Width := StrToFloatDef(Parts[2], 0);
-        AObj.Height := StrToFloatDef(Parts[3], 0);
+        AObj.Left := OFDStrToFloatDef(Parts[0], 0);
+        AObj.Top := OFDStrToFloatDef(Parts[1], 0);
+        AObj.Width := OFDStrToFloatDef(Parts[2], 0);
+        AObj.Height := OFDStrToFloatDef(Parts[3], 0);
       end;
     finally
       Parts.Free;
@@ -2597,12 +2597,12 @@ begin
       if Parts.Count >= 6 then
       begin
         M := AObj.CTM;
-        M[0, 0] := StrToFloatDef(Parts[0], 1);
-        M[0, 1] := StrToFloatDef(Parts[2], 0);
-        M[0, 2] := StrToFloatDef(Parts[4], 0);
-        M[1, 0] := StrToFloatDef(Parts[1], 0);
-        M[1, 1] := StrToFloatDef(Parts[3], 1);
-        M[1, 2] := StrToFloatDef(Parts[5], 0);
+        M[0, 0] := OFDStrToFloatDef(Parts[0], 1);
+        M[0, 1] := OFDStrToFloatDef(Parts[2], 0);
+        M[0, 2] := OFDStrToFloatDef(Parts[4], 0);
+        M[1, 0] := OFDStrToFloatDef(Parts[1], 0);
+        M[1, 1] := OFDStrToFloatDef(Parts[3], 1);
+        M[1, 2] := OFDStrToFloatDef(Parts[5], 0);
         AObj.CTM := M;
       end;
     finally
@@ -2673,8 +2673,8 @@ begin
         OffsetParts.DelimitedText := OffsetStr;
         if OffsetParts.Count >= 2 then
         begin
-          OffsetX := StrToFloatDef(OffsetParts[0], 0);
-          OffsetY := StrToFloatDef(OffsetParts[1], 0);
+          OffsetX := OFDStrToFloatDef(OffsetParts[0], 0);
+          OffsetY := OFDStrToFloatDef(OffsetParts[1], 0);
           TemplateRef.Left := OffsetX;
           TemplateRef.Top := OffsetY;
         end;
@@ -2853,7 +2853,7 @@ begin
   begin
     FFontID := ANode.GetAttribute('Font');
     FSize := ANode.GetAttribute('Size');
-    if FSize <> '' then FFontSize := StrToFloatDef(FSize, 0);
+    if FSize <> '' then FFontSize := OFDStrToFloatDef(FSize, 0);
     FFontColor := ANode.GetAttribute('FontColor');
     FFontColorSet := FFontColor <> '';
     {  child element fallback: <ofd:FillColor Value="R G B" ColorSpace="5"/> }
@@ -2879,10 +2879,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -2899,12 +2899,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -2916,14 +2916,14 @@ begin
     FFundCode := ANode.GetAttribute('fundCode');
     FStrokeColor := ANode.GetAttribute('StrokeColor');
     FStrokeColorSet := FStrokeColor <> '';
-    FHScale := StrToFloatDef(ANode.GetAttribute('HScale'), 1);
+    FHScale := OFDStrToFloatDef(ANode.GetAttribute('HScale'), 1);
     FAlpha := OFDClampAlpha(ANode.GetAttribute('Alpha'));
     { Audit R3: these three attributes were read only by the non-Layer overload,
       so identical text objects kept different models depending on whether they
       happened to sit inside a Layer. }
     FReadDirection := StrToIntDef(ANode.GetAttribute('ReadDirection'), 0);
     FCharDirection := StrToIntDef(ANode.GetAttribute('CharDirection'), 0);
-    FLetterSpacing := StrToFloatDef(ANode.GetAttribute('LetterSpacing'), 0);
+    FLetterSpacing := OFDStrToFloatDef(ANode.GetAttribute('LetterSpacing'), 0);
 
     ParseTextCodes(ANode, TxtObj);
   end;
@@ -2947,8 +2947,8 @@ begin
     FImageId := ANode.GetAttribute('ResourceID');
     if FImageId = '' then
       FImageId := ANode.GetAttribute('imageID');
-    FWidth := StrToFloatDef(ANode.GetAttribute('width'), 0);
-    FHeight := StrToFloatDef(ANode.GetAttribute('height'), 0);
+    FWidth := OFDStrToFloatDef(ANode.GetAttribute('width'), 0);
+    FHeight := OFDStrToFloatDef(ANode.GetAttribute('height'), 0);
 
     BoundStr := ANode.GetAttribute('Boundary');
     if BoundStr <> '' then
@@ -2960,10 +2960,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -2980,12 +2980,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -3022,7 +3022,7 @@ begin
   LPage := Self;
   with PathObj do
   begin
-    FLineWidth := StrToFloatDef(ANode.GetAttribute('LineWidth'), 0.353);
+    FLineWidth := OFDStrToFloatDef(ANode.GetAttribute('LineWidth'), 0.353);
     FLineWidthSet := ANode.GetAttribute('LineWidth') <> '';
     FJoinStyle := ANode.GetAttribute('Join');
     if ANode.GetAttribute('Fill') = '' then
@@ -3050,10 +3050,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -3070,12 +3070,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -3210,10 +3210,10 @@ begin
         Parts.DelimitedText := BoundStr;
         if Parts.Count >= 4 then
         begin
-          FLeft := StrToFloatDef(Parts[0], 0);
-          FTop := StrToFloatDef(Parts[1], 0);
-          FWidth := StrToFloatDef(Parts[2], 0);
-          FHeight := StrToFloatDef(Parts[3], 0);
+          FLeft := OFDStrToFloatDef(Parts[0], 0);
+          FTop := OFDStrToFloatDef(Parts[1], 0);
+          FWidth := OFDStrToFloatDef(Parts[2], 0);
+          FHeight := OFDStrToFloatDef(Parts[3], 0);
         end;
       finally
         Parts.Free;
@@ -3230,12 +3230,12 @@ begin
         Parts.DelimitedText := CTMStr;
         if Parts.Count >= 6 then
         begin
-          FCTM[0,0] := StrToFloatDef(Parts[0], 1);
-          FCTM[0,1] := StrToFloatDef(Parts[2], 0);
-          FCTM[0,2] := StrToFloatDef(Parts[4], 0);
-          FCTM[1,0] := StrToFloatDef(Parts[1], 0);
-          FCTM[1,1] := StrToFloatDef(Parts[3], 1);
-          FCTM[1,2] := StrToFloatDef(Parts[5], 0);
+          FCTM[0,0] := OFDStrToFloatDef(Parts[0], 1);
+          FCTM[0,1] := OFDStrToFloatDef(Parts[2], 0);
+          FCTM[0,2] := OFDStrToFloatDef(Parts[4], 0);
+          FCTM[1,0] := OFDStrToFloatDef(Parts[1], 0);
+          FCTM[1,1] := OFDStrToFloatDef(Parts[3], 1);
+          FCTM[1,2] := OFDStrToFloatDef(Parts[5], 0);
         end;
       finally
         Parts.Free;
@@ -3374,10 +3374,10 @@ begin
           Parts.DelimitedText := BoundaryStr;
           if Parts.Count >= 4 then
           begin
-            Annot.Left := StrToFloatDef(Parts[0], 0);
-            Annot.Top := StrToFloatDef(Parts[1], 0);
-            Annot.Width := StrToFloatDef(Parts[2], 0);
-            Annot.Height := StrToFloatDef(Parts[3], 0);
+            Annot.Left := OFDStrToFloatDef(Parts[0], 0);
+            Annot.Top := OFDStrToFloatDef(Parts[1], 0);
+            Annot.Width := OFDStrToFloatDef(Parts[2], 0);
+            Annot.Height := OFDStrToFloatDef(Parts[3], 0);
           end;
         finally
           Parts.Free;

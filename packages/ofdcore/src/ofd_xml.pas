@@ -856,21 +856,10 @@ begin
 end;
 
 class function TOFDXMLParser.ParseDouble(const AValue: String; const ADefault: Double): Double;
-var
-  S: String;
-  I: Integer;
-  FS: TFormatSettings;
 begin
-  S := Trim(AValue);
-  if S = '' then Exit(ADefault);
-  for I := 1 to Length(S) do
-    if S[I] = ',' then S[I] := '.';
   { 用固定小数点格式解析：默认 StrToFloatDef 走系统 locale，
     在 '.' 不是小数分隔符的 locale 下（如德语）会解析错误 }
-  FS := SysUtils.FormatSettings;
-  FS.DecimalSeparator := '.';
-  FS.ThousandSeparator := #0;
-  Result := StrToFloatDef(S, ADefault, FS);
+  Result := OFDStrToFloatDef(AValue, ADefault);
 end;
 
 class function TOFDXMLParser.ParseInt(const AValue: String; const ADefault: Integer): Integer;

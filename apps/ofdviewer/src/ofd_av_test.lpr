@@ -120,7 +120,7 @@ begin
       PageIdx := StrToIntDef(Copy(ParamStr(I), 8, MaxInt), 0);
     { Optional: render DPI (thumbnail QA uses low DPI ~15), e.g. --dpi=15 }
     if Pos('--dpi=', ParamStr(I)) = 1 then
-      RenderDPI := StrToFloatDef(Copy(ParamStr(I), 7, MaxInt), 96.0);
+      RenderDPI := OFDStrToFloatDef(Copy(ParamStr(I), 7, MaxInt), 96.0);
   end;
   if ParamCount < 1 then
   begin

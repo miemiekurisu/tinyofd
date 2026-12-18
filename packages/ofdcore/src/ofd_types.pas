@@ -47,6 +47,17 @@ function OFDDisplayCacheShouldEvict(ACount: Integer;
   ACurrentBytes, AAddBytes, AMaxBytes: Int64;
   AMaxEntries: Integer): Boolean;
 
+{ Locale-safe OFD numeric parsing/formatting.
+  OFD attribute values use '.' as the decimal separator regardless of the
+  machine locale. Parsing also accepts ',' as a decimal separator (permissive
+  legacy behaviour); formatting always emits '.' so library-generated values
+  re-parse identically on every machine. }
+function OFDDecimalFormatSettings: TFormatSettings;
+function OFDStrToFloatDef(const AValue: String; const ADefault: Double): Double;
+function OFDTryStrToFloat(const AValue: String; out AValueOut: Double): Boolean;
+function OFDFloatToStr(const AValue: Double): String;
+function OFDFormatFloat(const AFormat: String; const AValue: Double): String;
+
 type
 
   { OFD 文档版本 }
@@ -390,6 +401,58 @@ begin
   if (AMaxBytes > 0) and (ACurrentBytes + AAddBytes > AMaxBytes) then
     Exit(True);
   Result := False;
+end;
+
+function OFDDecimalFormatSettings: TFormatSettings;
+begin
+  { Start from a zeroed record instead of copying DefaultFormatSettings: the
+    helpers must not depend on (or race with) the mutable global locale, and
+    the numeric conversions only consult the two separators pinned below. }
+  Result := Default(TFormatSettings);
+  Result.DecimalSeparator := '.';
+  Result.ThousandSeparator := #0;
+end;
+
+function OFDTryStrToFloat(const AValue: String; out AValueOut: Double): Boolean;
+var
+  S: String;
+  I: Integer;
+  V: Double;
+  FS: TFormatSettings;
+begin
+  AValueOut := 0;
+  S := Trim(AValue);
+  if S = '' then Exit(False);
+  { Some generators emit a comma decimal separator; normalize it before
+    parsing so comma-locale and dot-locale machines agree. }
+  for I := 1 to Length(S) do
+    if S[I] = ',' then S[I] := '.';
+  FS := OFDDecimalFormatSettings;
+  Result := TryStrToFloat(S, V, FS);
+  if Result then
+    AValueOut := V;
+end;
+
+function OFDStrToFloatDef(const AValue: String; const ADefault: Double): Double;
+begin
+  if not OFDTryStrToFloat(AValue, Result) then
+    Result := ADefault;
+end;
+
+function OFDFloatToStr(const AValue: Double): String;
+var
+  FS: TFormatSettings;
+begin
+  FS := OFDDecimalFormatSettings;
+  Result := FloatToStr(AValue, FS);
+end;
+
+function OFDFormatFloat(const AFormat: String; const AValue: Double): String;
+var
+  FS: TFormatSettings;
+begin
+  FS := OFDDecimalFormatSettings;
+  Result := FormatFloat(AFormat, AValue, FS);
 end;
 
 

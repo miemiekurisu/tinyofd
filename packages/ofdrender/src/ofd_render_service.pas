@@ -886,8 +886,8 @@ begin
   ShapeCTM[0, 2] := 0;
   ShapeCTM[1, 2] := 0;
   Key := AFontID + cKeyColon + IntToStr(AGlyphIdx)
-    + cKeyColon + FormatFloat(cFormatFloat3, ShapeCTM[0, 0]) + cKeyComma + FormatFloat(cFormatFloat3, ShapeCTM[0, 1])
-    + cKeyComma + FormatFloat(cFormatFloat3, ShapeCTM[1, 0]) + cKeyComma + FormatFloat(cFormatFloat3, ShapeCTM[1, 1])
+    + cKeyColon + OFDFormatFloat(cFormatFloat3, ShapeCTM[0, 0]) + cKeyComma + OFDFormatFloat(cFormatFloat3, ShapeCTM[0, 1])
+    + cKeyComma + OFDFormatFloat(cFormatFloat3, ShapeCTM[1, 0]) + cKeyComma + OFDFormatFloat(cFormatFloat3, ShapeCTM[1, 1])
     + cKeyColon + IntToStr(B) + cKeyComma + IntToStr(G) + cKeyComma + IntToStr(R) + cKeyComma + IntToStr(A);
 
   I := FGlyphBitmapCacheKeys.IndexOf(Key);
@@ -1894,11 +1894,11 @@ var
 begin
   if (AWidthMM <= 0) or (AHeightMM <= 0) then
     raise EOfDRenderError.Create('Invalid page dimensions: ' +
-      FloatToStr(AWidthMM) + ' x ' + FloatToStr(AHeightMM));
+      OFDFloatToStr(AWidthMM) + ' x ' + OFDFloatToStr(AHeightMM));
   if (ADPI <= 0) then
-    raise EOfDRenderError.Create('Invalid DPI: ' + FloatToStr(ADPI));
+    raise EOfDRenderError.Create('Invalid DPI: ' + OFDFloatToStr(ADPI));
   if (AZoom <= 0) then
-    raise EOfDRenderError.Create('Invalid zoom: ' + FloatToStr(AZoom));
+    raise EOfDRenderError.Create('Invalid zoom: ' + OFDFloatToStr(AZoom));
 
   Result := TOFDRenderOutcome.Create;
   LRendered := 0;
